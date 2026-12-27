@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar de Avaliações — Mannotec</title>
+<meta name="description" content="Cola a avaliação do Google e recebe uma resposta cuidada, pronta a rever e publicar.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8a5a00">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#fbf7ee;--card:#fff;--ink:#2a2110;--mut:#7d6f52;--acc:#c98a00;--acc2:#8a5a00;--line:#eee0c2}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;padding:22px 16px}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.94;max-width:640px}
+main{max-width:880px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{font-weight:650;display:block;margin:12px 0 6px}label:first-child{margin-top:0}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:#fff}
+textarea{min-height:100px;resize:vertical}
+.hint{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
+button.sec{background:#f7ecd2;color:var(--acc2)}
+pre{white-space:pre-wrap;background:#fdf6e3;border:1px solid var(--line);border-radius:10px;padding:14px;font:inherit;line-height:1.55}
+.err{color:#a11;font-weight:650}
+footer{color:var(--mut);text-align:center;padding:8px 16px 28px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Radar de Avaliações</h1>
+<p>Cada avaliação no Google ganha resposta: agradecer as boas, recuperar as más, sem soar a robô. Colas, revês, publicas.</p>
+</header>
+<main>
+<section class="card">
+<label for="negocio">Nome do negócio</label>
+<input id="negocio" placeholder="Ex.: Café Central">
+<label for="cliente">Nome de quem avaliou (se souberes)</label>
+<input id="cliente" placeholder="Ex.: Marta">
+<label for="estrelas">Estrelas</label>
+<select id="estrelas"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
+<label for="avaliacao">Texto da avaliação</label>
+<textarea id="avaliacao" placeholder="Cola aqui o que o cliente escreveu…"></textarea>
+<label for="contacto">Contacto para resolver problemas (opcional)</label>
+<input id="contacto" placeholder="Ex.: 912 345 678 ou email@negocio.pt">
+</section>
+<div class="row">
+<button id="gerar">Gerar resposta</button>
+<button class="sec" id="exemplo">Ver com exemplo</button>
+<button class="sec" id="exemploMau">Exemplo de avaliação má</button>
+</div>
+<p class="err" id="erro" role="alert"></p>
+<section class="card" id="resultado" hidden>
+<pre id="resposta"></pre>
+<div class="row">
+<button class="sec" data-copy>Copiar resposta</button>
+<button class="sec" id="baixar">Descarregar (.txt)</button>
+<button class="sec" id="exportar">Exportar dados (JSON)</button>
+<button class="sec" id="importarBtn">Importar dados</button>
+<input type="file" id="importar" accept="application/json" hidden>
+<button class="sec" id="prompt">Copiar prompt para IA</button>
+</div>
+<p class="hint">Nas avaliações más: não discutas em público. Agradece, pede desculpa pelo que falhou e convida a resolver em privado.</p>
+</section>
+</main>
+<footer>Um produto <a href="https://github.com/mannotec">Mannotec</a> · Contacto: nascimentodeoliveirawellison@gmail.com</footer>
+<script>
+const $=id=>document.getElementById(id);
+const CAMPOS=["negocio","cliente","estrelas","avaliacao","contacto"];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const TEMAS=[["atendimento",["atendimento","funcionario","funcionaria","simpatia","simpatico","equipa","servico"]],
+["comida",["comida","bolo","cafe","almoco","jantar","sabor","delicioso","prato"]],
+["preço",["preco","caro","barato","conta"]],
+["espera",["espera","demora","demorou","lento","rapido","fila"]],
+["limpeza",["limpo","limpeza","sujo","casa de banho"]],
+["ambiente",["ambiente","musica","conforto","espaco","decoracao"]]];
+function gerar(){
+  const negocio=$("negocio").value.trim(),cliente=$("cliente").value.trim(),
+        estrelas=parseInt($("estrelas").value),av=$("avaliacao").value.trim(),contacto=$("contacto").value.trim();
+  if(!av&&!estrelas){$("erro").textContent="Cola a avaliação do cliente.";return;}
+  $("erro").textContent="";
+  const q=norm(av);
+  const temas=TEMAS.filter(([t,ws])=>ws.some(w=>q.includes(w))).map(([t])=>t);
+  const temaTxt=temas.length?(" Ficamos muito contentes por ter gostado do nosso "+temas.slice(0,2).join(" e ")+"."):"";
+  const nome=cliente?(", "+cliente):"";
+  let r;
+  if(estrelas>=4){
+    r="Muito obrigado pela avaliação"+nome+"! ⭐"+temaTxt+" É por clientes assim que vale a pena abrir todos os dias. Volte sempre — a casa é sua."+(negocio?"\n— Equipa "+negocio:"");
+  }else if(estrelas===3){
+    r="Obrigado pela avaliação e pela sinceridade"+nome+". Queremos fazer melhor: o que podemos melhorar na próxima visita? A sua opinião ajuda-nos a corrigir o rumo."+(contacto?" Se preferir, fale connosco: "+contacto+".":"")+(negocio?"\n— Equipa "+negocio:"");
+  }else{
+    r="Lamentamos muito a experiência"+nome+" e agradecemos por nos dizer. Não é este o serviço que queremos prestar"+(temas.length?(", sobretudo no "+temas[0]):"")+". Gostávamos de perceber o que falhou e corrigir."+(contacto?" Pode falar connosco diretamente: "+contacto+".":" Pode contactar-nos diretamente para resolvermos.")+" Esperamos merecer uma segunda oportunidade."+(negocio?"\n— Equipa "+negocio:"");
+  }
+  $("resposta").textContent=r;
+  window._prompt="Escreve uma resposta a esta avaliação do Google em português, tom humano e profissional, sem inventar factos. Negócio: "+negocio+". Estrelas: "+estrelas+". Avaliação: "+av+(contacto?" Contacto para resolver: "+contacto:"");
+  $("resultado").hidden=false;$("resultado").scrollIntoView({behavior:"smooth"});
+}
+$("gerar").onclick=gerar;
+$("exemplo").onclick=()=>{$("negocio").value="Café Central";$("cliente").value="Marta";$("estrelas").value="5";$("avaliacao").value="Melhor bolo de cenoura da cidade e atendimento super simpático. Ambiente acolhedor.";$("contacto").value="";gerar();};
+$("exemploMau").onclick=()=>{$("negocio").value="Café Central";$("cliente").value="Rui";$("estrelas").value="2";$("avaliacao").value="Esperei 25 minutos por um café e ninguém veio à mesa. Atendimento muito lento.";$("contacto").value="912 345 678";gerar();};
+function baixar(nome,texto,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+async function copiar(texto,btn){try{await navigator.clipboard.writeText(texto);const t=btn.textContent;btn.textContent="Copiado ✓";setTimeout(()=>btn.textContent=t,2000);}catch(e){$("erro").textContent="Não consegui copiar automaticamente. Seleciona o texto e copia manualmente.";}}
+document.querySelector("[data-copy]").onclick=e=>copiar($("resposta").textContent,e.target);
+$("baixar").onclick=()=>baixar("resposta-avaliacao.txt",$("resposta").textContent,"text/plain");
+$("exportar").onclick=()=>{const d={};CAMPOS.forEach(k=>d[k]=$(k).value);baixar("avaliacao-dados.json",JSON.stringify(d,null,2),"application/json");};
+$("importarBtn").onclick=()=>$("importar").click();
+$("importar").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());CAMPOS.forEach(k=>{if(d[k]!=null)$(k).value=d[k];});gerar();}catch(_){$("erro").textContent="Ficheiro inválido. Importa um JSON exportado por esta ferramenta.";}};
+$("prompt").onclick=e=>copiar(window._prompt||"",e.target);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
